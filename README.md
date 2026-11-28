@@ -108,6 +108,16 @@ The backend implements role-based authorization using JWT authentication.
 
 Protected API endpoints require a valid access token, while admin-only operations additionally verify that the authenticated user has the `admin` role.
 
+## 🔐 Local configuration
+
+Set a strong secret before starting the backend. In PowerShell, for example:
+
+```powershell
+$env:SECRET_KEY = "replace-with-a-long-random-secret"
+```
+
+Keep production secrets in your deployment environment; never commit them to the repository.
+
 ## 🐳 Running the Project with Docker
 
 ### Prerequisites
