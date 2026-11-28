@@ -180,6 +180,35 @@ def test_admin_can_delete_incident():
 
     assert response.status_code == 200
 
+def test_admin_can_unassign_incident():
+    login_response = client.post(
+        "/login",
+        data={"username": "admin", "password": "Admin@123"}
+    )
+    token = login_response.json()["access_token"]
+
+    create_response = client.post(
+        "/incidents",
+        json={
+            "title": "Incident to unassign",
+            "description": "Regression test for unassigning",
+            "priority": "Low",
+            "status": "Open"
+        },
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    incident_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/incidents/{incident_id}/assign",
+        json={"assigned_to": None},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_to"] is None
+
+
 def test_regular_user_cannot_assign_incident_on_creation():
     login_response = client.post(
         "/login",
