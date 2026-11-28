@@ -1,10 +1,15 @@
 from datetime import datetime, timedelta, timezone
+import os
 
 from jose import JWTError, jwt
 import bcrypt
 
 
-SECRET_KEY = "change-this-secret-key"
+def get_secret_key() -> str:
+    secret = os.getenv("SECRET_KEY")
+    if not secret:
+        raise RuntimeError("SECRET_KEY environment variable must be configured")
+    return secret
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
@@ -34,14 +39,14 @@ def create_access_token(data: dict):
 
     return jwt.encode(
         to_encode,
-        SECRET_KEY,
+        get_secret_key(),
         algorithm=ALGORITHM
     )
 def verify_access_token(token: str):
     try:
         payload = jwt.decode(
             token,
-            SECRET_KEY,
+            get_secret_key(),
             algorithms=[ALGORITHM]
         )
 
