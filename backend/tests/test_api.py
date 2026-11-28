@@ -57,6 +57,26 @@ def test_get_incidents_without_token():
 
     assert response.status_code == 401
 
+
+def test_get_single_incident_requires_authentication():
+    response = client.get("/incidents/1")
+
+    assert response.status_code == 401
+
+
+def test_update_incident_requires_authentication():
+    response = client.put(
+        "/incidents/1",
+        json={
+            "title": "Unauthorized update",
+            "description": "This request must be rejected",
+            "priority": "Low",
+            "status": "Open"
+        }
+    )
+
+    assert response.status_code == 401
+
 def test_register_user():
     username = f"pytestuser_{uuid.uuid4().hex[:8]}"
     email = f"{username}@example.com"
