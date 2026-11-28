@@ -110,6 +110,22 @@ def create_incident(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if incident.assigned_to is not None:
+        if current_user.role != "admin":
+            raise HTTPException(
+                status_code=403,
+                detail="Only admins can assign incidents"
+            )
+
+        assigned_user = db.query(User).filter(
+            User.id == incident.assigned_to
+        ).first()
+        if assigned_user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Assigned user not found"
+            )
+
     new_incident = Incident(
         title=incident.title,
         description=incident.description,
