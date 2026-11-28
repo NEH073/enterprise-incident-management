@@ -180,6 +180,43 @@ def test_admin_can_delete_incident():
 
     assert response.status_code == 200
 
+def test_regular_user_cannot_assign_incident_on_creation():
+    login_response = client.post(
+        "/login",
+        data={"username": "user1", "password": "User@123"}
+    )
+    token = login_response.json()["access_token"]
+
+    response = client.post(
+        "/incidents",
+        json={
+            "title": "Unauthorized assignment",
+            "description": "A regular user must not assign incidents",
+            "priority": "Low",
+            "status": "Open",
+            "assigned_to": 1
+        },
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 403
+
+
+def test_incident_pagination_rejects_out_of_range_limit():
+    login_response = client.post(
+        "/login",
+        data={"username": "user1", "password": "User@123"}
+    )
+    token = login_response.json()["access_token"]
+
+    response = client.get(
+        "/incidents?limit=101",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 422
+
+
 def test_create_incident():
     login_response = client.post(
         "/login",
