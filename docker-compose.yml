@@ -16,6 +16,7 @@ services:
     container_name: incident-backend
     environment:
       DATABASE_URL: postgresql://incident_user:incident_pass@postgres:5432/incident_db
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the project .env file}
     ports:
       - "8000:8000"
     depends_on:
