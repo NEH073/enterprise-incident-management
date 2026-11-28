@@ -244,15 +244,15 @@ def assign_incident(
         )
 
     if assignment.assigned_to is not None:
-       user = db.query(User).filter(
-        User.id == assignment.assigned_to
-    ).first()
+        user = db.query(User).filter(
+            User.id == assignment.assigned_to
+        ).first()
 
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Assigned user not found"
-        )
+        if user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Assigned user not found"
+            )
 
     incident.assigned_to = assignment.assigned_to
 
