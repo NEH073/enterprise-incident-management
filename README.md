@@ -110,13 +110,13 @@ Protected API endpoints require a valid access token, while admin-only operation
 
 ## 🔐 Local configuration
 
-Set a strong secret before starting the backend. In PowerShell, for example:
+Set a strong secret before starting the backend or Docker Compose. In PowerShell, for example:
 
 ```powershell
 $env:SECRET_KEY = "replace-with-a-long-random-secret"
 ```
 
-Keep production secrets in your deployment environment; never commit them to the repository.
+Docker Compose passes this value to the API container. Keep production secrets in your deployment environment; never commit them to the repository.
 
 ## 🐳 Running the Project with Docker
 
