@@ -1,6 +1,4 @@
-from unittest import result
-
-from fastapi import Depends, FastAPI, HTTPException, Form
+from fastapi import Depends, FastAPI, HTTPException, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -95,15 +93,15 @@ def root():
 
 
 @app.get("/db-test")
-def db_test():
+def db_test(current_user: User = Depends(get_admin_user)):
     try:
         with engine.connect():
             return {"database": "Connected successfully"}
-    except Exception as e:
-        return {
-            "database": "Connection failed",
-            "error": str(e)
-        }
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
 
 
 @app.post("/incidents", response_model=IncidentResponse)
@@ -112,6 +110,22 @@ def create_incident(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if incident.assigned_to is not None:
+        if current_user.role != "admin":
+            raise HTTPException(
+                status_code=403,
+                detail="Only admins can assign incidents"
+            )
+
+        assigned_user = db.query(User).filter(
+            User.id == incident.assigned_to
+        ).first()
+        if assigned_user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Assigned user not found"
+            )
+
     new_incident = Incident(
         title=incident.title,
         description=incident.description,
@@ -134,8 +148,8 @@ def create_incident(
 def get_incidents(
     status: str | None = None,
     priority: str | None = None,
-    skip: int = 0,
-    limit: int = 10,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -162,7 +176,8 @@ def get_incidents(
 @app.get("/incidents/{incident_id}", response_model=IncidentResponse)
 def get_incident(
     incident_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     incident = db.query(Incident).filter(
         Incident.id == incident_id
@@ -184,7 +199,8 @@ def get_incident(
 def update_incident(
     incident_id: int,
     incident_data: IncidentUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     incident = db.query(Incident).filter(
         Incident.id == incident_id
@@ -228,15 +244,15 @@ def assign_incident(
         )
 
     if assignment.assigned_to is not None:
-       user = db.query(User).filter(
-        User.id == assignment.assigned_to
-    ).first()
+        user = db.query(User).filter(
+            User.id == assignment.assigned_to
+        ).first()
 
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Assigned user not found"
-        )
+        if user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Assigned user not found"
+            )
 
     incident.assigned_to = assignment.assigned_to
 

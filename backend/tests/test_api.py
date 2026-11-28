@@ -57,6 +57,26 @@ def test_get_incidents_without_token():
 
     assert response.status_code == 401
 
+
+def test_get_single_incident_requires_authentication():
+    response = client.get("/incidents/1")
+
+    assert response.status_code == 401
+
+
+def test_update_incident_requires_authentication():
+    response = client.put(
+        "/incidents/1",
+        json={
+            "title": "Unauthorized update",
+            "description": "This request must be rejected",
+            "priority": "Low",
+            "status": "Open"
+        }
+    )
+
+    assert response.status_code == 401
+
 def test_register_user():
     username = f"pytestuser_{uuid.uuid4().hex[:8]}"
     email = f"{username}@example.com"
@@ -159,6 +179,72 @@ def test_admin_can_delete_incident():
     )
 
     assert response.status_code == 200
+
+def test_admin_can_unassign_incident():
+    login_response = client.post(
+        "/login",
+        data={"username": "admin", "password": "Admin@123"}
+    )
+    token = login_response.json()["access_token"]
+
+    create_response = client.post(
+        "/incidents",
+        json={
+            "title": "Incident to unassign",
+            "description": "Regression test for unassigning",
+            "priority": "Low",
+            "status": "Open"
+        },
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    incident_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/incidents/{incident_id}/assign",
+        json={"assigned_to": None},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_to"] is None
+
+
+def test_regular_user_cannot_assign_incident_on_creation():
+    login_response = client.post(
+        "/login",
+        data={"username": "user1", "password": "User@123"}
+    )
+    token = login_response.json()["access_token"]
+
+    response = client.post(
+        "/incidents",
+        json={
+            "title": "Unauthorized assignment",
+            "description": "A regular user must not assign incidents",
+            "priority": "Low",
+            "status": "Open",
+            "assigned_to": 1
+        },
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 403
+
+
+def test_incident_pagination_rejects_out_of_range_limit():
+    login_response = client.post(
+        "/login",
+        data={"username": "user1", "password": "User@123"}
+    )
+    token = login_response.json()["access_token"]
+
+    response = client.get(
+        "/incidents?limit=101",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 422
+
 
 def test_create_incident():
     login_response = client.post(
