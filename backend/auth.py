@@ -10,6 +10,8 @@ def get_secret_key() -> str:
     if not secret:
         raise RuntimeError("SECRET_KEY environment variable must be configured")
     return secret
+
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
